@@ -473,7 +473,14 @@ textarea:focus {
   padding: 20px;
 }
 
-.notification.read {
+.notification-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.notification.read > div:first-child {
   opacity: 0.72;
 }
 

@@ -79,6 +79,8 @@ export interface Notification {
   id: string;
   userId: string;
   text: string;
+  /** Чат, который открывается из уведомления. Есть при принятии и сообщении. */
+  chatId?: string;
   isRead: boolean;
   createdAt: string;
 }

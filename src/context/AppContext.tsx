@@ -62,11 +62,12 @@ function now(): string {
 }
 
 /** Создаёт непрочитанное уведомление. В состояние его добавляет вызывающий код. */
-function createNotification(userId: string, text: string): Notification {
+function createNotification(userId: string, text: string, chatId?: string): Notification {
   return {
     id: createId(),
     userId,
     text,
+    chatId,
     isRead: false,
     createdAt: now(),
   };
@@ -385,9 +386,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       let chats = current.chats;
 
       if (status === 'accepted') {
-        const existingChat = current.chats.find((chat) => chat.responseId === responseId);
-        if (!existingChat) {
-          const chat: Chat = {
+        let chat = current.chats.find((item) => item.responseId === responseId);
+        if (!chat) {
+          chat = {
             id: createId(),
             responseId,
             participantIds: [trip.authorId, response.authorId],
@@ -397,8 +398,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
         }
 
         notifications.unshift(
-          createNotification(response.authorId, `Ваш отклик на поездку в ${trip.city} принят. Открыт чат.`),
-          createNotification(trip.authorId, `Вы приняли отклик на поездку в ${trip.city}. Чат создан.`),
+          createNotification(response.authorId, `Ваш отклик на поездку в ${trip.city} принят. Открыт чат.`, chat.id),
+          createNotification(trip.authorId, `Вы приняли отклик на поездку в ${trip.city}. Чат создан.`, chat.id),
         );
       } else {
         notifications.unshift(createNotification(response.authorId, `Ваш отклик на поездку в ${trip.city} отклонён.`));
@@ -450,7 +451,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       );
       const notifications = chat.participantIds
         .filter((participantId) => participantId !== currentUser.id)
-        .map((participantId) => createNotification(participantId, `${currentUser.name}: новое сообщение в чате.`));
+        .map((participantId) =>
+          createNotification(participantId, `${currentUser.name}: новое сообщение в чате.`, chatId),
+        );
 
       return {
         ...current,

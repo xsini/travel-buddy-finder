@@ -93,6 +93,7 @@ const openResponses = async (trip) => {
   await managed(trip).getByRole('link', { name: 'Отклики' }).click();
   await heading('Грузия, Тбилиси');
 };
+const notification = (text) => page.locator('.notification', { hasText: text });
 const messages = () => page.locator('.message > p').allTextContents();
 
 const TRIP_B = { start: '2027-08-20', end: '2027-08-23', budget: '45000' };
@@ -225,7 +226,9 @@ const checks = [
   ['11', 'Принятие отклика', async () => {
     await loginAs(AUTHOR);
     await menu('Уведомления');
-    await page.getByText('отправил(а) отклик на поездку в Тбилиси').waitFor();
+    const received = notification('отправил(а) отклик на поездку в Тбилиси');
+    await received.waitFor();
+    assert.equal(await received.getByRole('link', { name: 'Открыть чат' }).count(), 0);
     await openResponses(TRIP_A);
     await button('Принять').click();
     await page.locator('.response-card .status-accepted').waitFor();
@@ -237,23 +240,25 @@ const checks = [
   ['12', 'Уведомление о решении', async () => {
     await loginAs(TRAVELER);
     await menu('Уведомления');
-    await page.getByText('Ваш отклик на поездку в Тбилиси принят. Открыт чат.').waitFor();
-    await menu('Мои отклики');
-    await main().getByRole('link', { name: 'Открыть чат' }).click();
+    const accepted = notification('Ваш отклик на поездку в Тбилиси принят. Открыт чат.');
+    await accepted.getByRole('link', { name: 'Открыть чат' }).click();
     await heading('Грузия, Тбилиси');
     const text = await page.getByText('Участники:').textContent();
     assert.match(text, /Максим/);
     assert.match(text, /Анна/);
-    return `Уведомление есть, в чате указано «${text}»`;
+    await menu('Уведомления');
+    await accepted.getByText('Прочитано', { exact: true }).waitFor();
+    await accepted.getByRole('link', { name: 'Открыть чат' }).click();
+    await heading('Грузия, Тбилиси');
+    return `Из уведомления открыт чат, в нём указано «${text}»`;
   }],
   ['13', 'Сохранение переписки', async () => {
     await page.getByPlaceholder('Напишите сообщение').fill('Встречаемся в 10?');
     await button('Отправить').click();
     await loginAs(AUTHOR);
     await menu('Уведомления');
-    await page.getByText('новое сообщение в чате').first().waitFor();
-    await openResponses(TRIP_A);
-    await main().getByRole('link', { name: 'Открыть чат' }).click();
+    await notification('новое сообщение в чате').getByRole('link', { name: 'Открыть чат' }).click();
+    await page.locator('.message').first().waitFor();
     assert.deepEqual(await messages(), ['Встречаемся в 10?']);
     await page.getByPlaceholder('Напишите сообщение').fill('Да');
     await button('Отправить').click();
@@ -263,7 +268,7 @@ const checks = [
     await page.reload();
     await page.locator('.message').first().waitFor();
     assert.deepEqual(await messages(), ['Встречаемся в 10?', 'Да']);
-    return 'После обновления страницы видны оба сообщения в порядке отправки';
+    return 'Из уведомления открыт чат; после обновления страницы видны оба сообщения в порядке отправки';
   }],
   ['14', 'Отклонение отклика', async () => {
     await loginAs(AUTHOR);
